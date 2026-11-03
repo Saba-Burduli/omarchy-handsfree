@@ -43,7 +43,7 @@ wake_threshold = 0.5
 # any case). It often drops the O of Omarchy.
 corrections = { "o marchy" = "Omarchy", "marchy" = "Omarchy", "omarchi" = "Omarchy", "neo vim" = "Neovim", "fast fetch" = "fastfetch" }
 # Primes Whisper with the words you use most.
-prompt = "Omarchy, Hyprland, Neovim, btop, fastfetch. Open browser. Open Google. Open Claude Code. Open Neovim. Run fastfetch. Search for. Type. Click. Right click. Scroll down. Workspace two. Show grid. Next theme."
+prompt = "Omarchy, Hyprland, Neovim, btop, fastfetch. Open browser. Open Google. Open Claude Code. Open Neovim. Run fastfetch. Search for. Type. Click. Right click. Scroll down. Workspace two. Show grid. Next theme. Open Arch Wiki. Theme Osaka Jade. Theme Tokyo Night. Focus up."
 
 [gaze]
 camera = "auto"          # "auto", a V4L2 index, or a path such as "/dev/video0"
