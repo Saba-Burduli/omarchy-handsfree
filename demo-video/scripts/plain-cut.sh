@@ -7,11 +7,15 @@
 #
 # Each command runs from just before you speak until HOLD seconds after its
 # result settles (log "done"); clips in SKIP are left out. Output: out/plain-wide.mp4
+#
+# If out/intro-wide.mp4 exists (npx remotion render Intro out/intro-wide.mp4 --muted)
+# it opens the video, silent; its last frame is the recording's first. INTRO=0 skips it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 take=${1:-takes/$(ls -t takes | head -1)}
 SKIP=${SKIP:-12}  # 12 = "scroll down", which did nothing in the take
 HOLD=${HOLD:-1.0}
+INTRO=${INTRO:-1}
 LEAD=0.35         # keep this much before the first word
 mkdir -p out
 
@@ -36,8 +40,16 @@ while read -r from to; do
   inputs+="[v$i][a$i]"
   i=$((i + 1))
 done <<< "$segments"
-filter+="${inputs}concat=n=$i:v=1:a=1[v][a];[v]scale=1920:1080:flags=lanczos,format=yuv420p[vo];[a]loudnorm=I=-14:TP=-1.5:LRA=11[ao]"
+filter+="${inputs}concat=n=$i:v=1:a=1[v][a];[v]scale=1920:1080:flags=lanczos,format=yuv420p,fps=60[vb];[a]loudnorm=I=-14:TP=-1.5:LRA=11,aformat=sample_rates=48000:channel_layouts=stereo[ab];"
+intro=()
+if [ "$INTRO" = 1 ] && [ -f out/intro-wide.mp4 ]; then
+  intro=(-i out/intro-wide.mp4 -f lavfi -i anullsrc=r=48000:cl=stereo)
+  d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/intro-wide.mp4)
+  filter+="[1:v]format=yuv420p,fps=60[iv];[2:a]atrim=0:$d[ia];[iv][ia][vb][ab]concat=n=2:v=1:a=1[vo][ao]"
+else
+  filter+="[vb]null[vo];[ab]anull[ao]"
+fi
 
-ffmpeg -loglevel error -y -i "$take/screen-0.mp4" -filter_complex "$filter" -map "[vo]" -map "[ao]" \
+ffmpeg -loglevel error -y -i "$take/screen-0.mp4" "${intro[@]}" -filter_complex "$filter" -map "[vo]" -map "[ao]" \
   -c:v libx264 -preset slow -crf 18 -r 60 -c:a aac -b:a 192k -ar 48000 -movflags +faststart out/plain-wide.mp4
 echo "out/plain-wide.mp4: $i commands, $(ffprobe -v error -show_entries format=duration -of csv=p=0 out/plain-wide.mp4)s"

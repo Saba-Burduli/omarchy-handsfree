@@ -69,3 +69,15 @@ zooms, captions, narrator or music), skip Remotion:
 ```bash
 ./scripts/plain-cut.sh         # newest take -> out/plain-wide.mp4
 ```
+
+To open it with the 3D intro (the desktop floating tilted in the snow while a
+terminal types the title, then swinging flat into the recording), render the
+intro first. It is built from the cut's first frame, so make the cut once,
+then again:
+
+```bash
+./scripts/plain-cut.sh && mkdir -p public/intro
+ffmpeg -y -i out/plain-wide.mp4 -frames:v 1 public/intro/desktop.png
+npx remotion render Intro out/intro-wide.mp4 --muted
+./scripts/plain-cut.sh         # intro + recording; INTRO=0 leaves it out
+```
