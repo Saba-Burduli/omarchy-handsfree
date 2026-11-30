@@ -81,3 +81,10 @@ ffmpeg -y -i out/plain-wide.mp4 -frames:v 1 public/intro/desktop.png
 npx remotion render Intro out/intro-wide.mp4 --muted
 ./scripts/plain-cut.sh         # intro + recording; INTRO=0 leaves it out
 ```
+
+To put a song under it (up front over the intro, then low and ducked under
+your voice), pass the file and where in the song to start:
+
+```bash
+./scripts/add-music.sh ~/Music/song.mp3 2    # -> out/plain-wide-song.mp4
+```
