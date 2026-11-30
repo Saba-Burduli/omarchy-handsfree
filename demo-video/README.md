@@ -62,3 +62,10 @@ narrator line), intro cards timed to the narration, and the outro text. Zooms co
 window handsfree reported after each command, capped at 1:1 source pixels so
 it stays sharp. Put a track at `music.mp3` and re-run prep to add music; cuts
 snap to its beats.
+
+For the recording alone, with only the waits between commands cut out (no
+zooms, captions, narrator or music), skip Remotion:
+
+```bash
+./scripts/plain-cut.sh         # newest take -> out/plain-wide.mp4
+```

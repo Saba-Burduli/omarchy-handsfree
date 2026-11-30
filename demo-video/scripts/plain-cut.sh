@@ -1,0 +1,43 @@
+#!/bin/bash
+# The take as it was recorded, with only the waits between commands cut out:
+# no zooms, captions, narrator or music. Your voice and the screen, nothing else.
+#
+#   ./scripts/plain-cut.sh [take dir]     default: the newest take
+#   SKIP="12" HOLD=1.0 ./scripts/plain-cut.sh
+#
+# Each command runs from just before you speak until HOLD seconds after its
+# result settles (log "done"); clips in SKIP are left out. Output: out/plain-wide.mp4
+set -euo pipefail
+cd "$(dirname "$0")/.."
+take=${1:-takes/$(ls -t takes | head -1)}
+SKIP=${SKIP:-12}  # 12 = "scroll down", which did nothing in the take
+HOLD=${HOLD:-1.0}
+LEAD=0.35         # keep this much before the first word
+mkdir -p out
+
+# Seconds of the recording each clip's speech starts (clips.jsonl) and its
+# result settles (log.jsonl, one line per command, in order).
+segments=$(jq -rn --slurpfile clips "$take/clips.jsonl" --slurpfile log "$take/log.jsonl" \
+  --arg skip " $SKIP " --argjson hold "$HOLD" --argjson lead "$LEAD" '
+  [range(0; $clips | length) as $i | $clips[$i] + {done: $log[$i].t_done}]
+  | map(select(.n as $n | $skip | contains(" " + $n + " ") | not)) as $kept
+  | range(0; $kept | length) as $i
+  | $kept[$i] as $c
+  # A theme switch or terminal output needs longer to look at.
+  | ({"02": 1.0, "05": 1.2, "09": 0.5, "15": 0.5}[$c.n] // 0) as $extra
+  | ($c.start - $lead) as $from
+  | ([$c.done + $hold + $extra] + (if $i + 1 < ($kept | length) then [$kept[$i + 1].start - $lead] else [] end) | min) as $to
+  | "\($from) \($to)"')
+
+filter="" ; inputs=""
+i=0
+while read -r from to; do
+  filter+="[0:v]trim=$from:$to,setpts=PTS-STARTPTS[v$i];[0:a]atrim=$from:$to,asetpts=PTS-STARTPTS,afade=t=in:d=0.01,afade=t=out:st=$(awk -v a="$from" -v b="$to" 'BEGIN { print b - a - 0.01 }'):d=0.01[a$i];"
+  inputs+="[v$i][a$i]"
+  i=$((i + 1))
+done <<< "$segments"
+filter+="${inputs}concat=n=$i:v=1:a=1[v][a];[v]scale=1920:1080:flags=lanczos,format=yuv420p[vo];[a]loudnorm=I=-14:TP=-1.5:LRA=11[ao]"
+
+ffmpeg -loglevel error -y -i "$take/screen-0.mp4" -filter_complex "$filter" -map "[vo]" -map "[ao]" \
+  -c:v libx264 -preset slow -crf 18 -r 60 -c:a aac -b:a 192k -ar 48000 -movflags +faststart out/plain-wide.mp4
+echo "out/plain-wide.mp4: $i commands, $(ffprobe -v error -show_entries format=duration -of csv=p=0 out/plain-wide.mp4)s"
