@@ -1,23 +1,24 @@
 #!/bin/bash
-# Lays a song under out/plain-wide.mp4: up front over the silent intro, then
-# low and ducked under your voice, faded out at the end. The picture is copied
-# untouched.
+# Lays a song under the cut (out/plain-wide.mp4, or IN=out/narrated-wide.mp4):
+# up front over the intro, then low and ducked under the voices, faded out at
+# the end. The picture is copied untouched.
 #
 #   ./scripts/add-music.sh song.mp3 [start second in the song] [out file]
 #   MUSIC_LUFS=-22 ./scripts/add-music.sh song.mp3     # louder bed
 #   INTRO_LUFS=-14 ./scripts/add-music.sh song.mp3     # louder over the intro
+#   IN=out/narrated-wide.mp4 ./scripts/add-music.sh song.mp3
 #
-# Default output: out/plain-wide-<song name>.mp4
+# Default output: out/<input name>-<song name>.mp4
 set -euo pipefail
 song=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 start=${2:-0}
 cd "$(dirname "$0")/.."
 name=$(basename "$song"); name=${name%.*}
 slug=$(printf '%s' "$name" | tr -cs 'A-Za-z0-9' '-' | tr 'A-Z' 'a-z' | sed 's/^-*//; s/-*$//')
-out=${3:-out/plain-wide-$slug.mp4}
+in=${IN:-out/plain-wide.mp4}
+out=${3:-out/$(basename "${in%.*}")-$slug.mp4}
 MUSIC_LUFS=${MUSIC_LUFS:--25}  # bed under the voice (the voice sits at -14)
-INTRO_LUFS=${INTRO_LUFS:--17}  # over the intro, where there is no voice
-in=out/plain-wide.mp4
+INTRO_LUFS=${INTRO_LUFS:--17}  # over the intro, where only the narrator speaks
 
 dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$in")
 intro=0
