@@ -4,6 +4,7 @@
 //   node scripts/elevenlabs.mjs commands   voice/NN.wav from commands.txt (played into the mic)
 //   node scripts/elevenlabs.mjs narration  public/vo/<id>.mp3 from narration.json, durations in src/vo.json
 //   node scripts/elevenlabs.mjs narration-ja  public/vo-ja/<id>.wav from narration-ja.json, placed in src/vo-ja.json
+//   node scripts/elevenlabs.mjs commands-ja   voice/NN.wav in Japanese from commands-ja.json
 //   node scripts/elevenlabs.mjs sfx        public/sfx/<id>.mp3
 //   node scripts/elevenlabs.mjs music      music.mp3 (needs a plan with music access)
 import { execFileSync, spawnSync } from "node:child_process";
@@ -59,6 +60,30 @@ const duration = (file) =>
   parseFloat(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }));
 const skip = (file) => !force && fs.existsSync(file);
 
+// Measured, then one gain: single-pass loudnorm falls short on clips this short.
+function level(file, target) {
+  const lufs = parseFloat(spawnSync("ffmpeg", ["-nostats", "-i", file, "-af", "ebur128=framelog=quiet", "-f", "null", "-"],
+    { encoding: "utf8" }).stderr.match(/I:\s+(-?[\d.]+) LUFS/)?.[1] ?? "NaN");
+  if (Math.abs(lufs - target) <= 0.5) return;
+  const tmp = path.join(os.tmpdir(), `hf-level-${path.basename(file)}`);
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", file, "-af", `volume=${(target - lufs).toFixed(2)}dB,alimiter=limit=0.89:level=false`, tmp]);
+  fs.renameSync(tmp, file);
+}
+
+// Japanese speech (ElevenLabs v3 reads Japanese far better than
+// multilingual_v2 with a premade voice), trimmed of silence.
+async function speakJa(voice, text, out, { tempo = 1, channels = 2 } = {}) {
+  const tmp = path.join(os.tmpdir(), `hf-ja-${path.basename(out)}.mp3`);
+  fs.writeFileSync(tmp, await post(`/v1/text-to-speech/${voice}?output_format=mp3_44100_128`, {
+    text,
+    model_id: process.env.JA_MODEL ?? "eleven_v3",
+  }));
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", tmp, "-af",
+    `silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,atempo=${tempo},aresample=48000`,
+    "-ac", String(channels), out]);
+  fs.rmSync(tmp);
+}
+
 if (what === "commands") {
   fs.mkdirSync(path.join(root, "voice"), { recursive: true });
   for (const line of fs.readFileSync(path.join(root, "commands.txt"), "utf8").split("\n")) {
@@ -100,28 +125,8 @@ if (what === "commands") {
   const placed = [];
   for (const line of lines) {
     const out = path.join(dir, `${line.id}.wav`);
-    if (!skip(out)) {
-      const tmp = path.join(os.tmpdir(), `hf-ja-${line.id}.mp3`);
-      // v3 reads Japanese far better than multilingual_v2 with a premade voice.
-      fs.writeFileSync(tmp, await post(`/v1/text-to-speech/${voice}?output_format=mp3_44100_128`, {
-        text: line.say ?? line.ja,
-        model_id: process.env.JA_MODEL ?? "eleven_v3",
-      }));
-      // Trimmed of silence.
-      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", tmp, "-af",
-        `silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,atempo=${line.tempo ?? 1},aresample=48000`,
-        "-ac", "2", out]);
-      fs.rmSync(tmp);
-    }
-    // Same level as your commands in the cut (-14 LUFS). Measured, then one
-    // gain: single-pass loudnorm falls short on clips this short.
-    const lufs = parseFloat(spawnSync("ffmpeg", ["-nostats", "-i", out, "-af", "ebur128=framelog=quiet", "-f", "null", "-"],
-      { encoding: "utf8" }).stderr.match(/I:\s+(-?[\d.]+) LUFS/)?.[1] ?? "NaN");
-    if (Math.abs(lufs + 14) > 0.5) {
-      const tmp = path.join(os.tmpdir(), `hf-ja-${line.id}.wav`);
-      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", out, "-af", `volume=${(-14 - lufs).toFixed(2)}dB,alimiter=limit=0.89:level=false`, tmp]);
-      fs.renameSync(tmp, out);
-    }
+    if (!skip(out)) await speakJa(voice, line.say ?? line.ja, out, { tempo: line.tempo ?? 1 });
+    level(out, -14); // same level as the commands in the cut
     const cmd = timeline.commands.find((c) => c.n === line.after);
     if (line.after !== "start" && !cmd) throw new Error(`${line.id}: no command ${line.after} in the cut`);
     const start = (cmd ? cmd.quiet[0] : 0) + line.wait;
@@ -131,7 +136,27 @@ if (what === "commands") {
     console.log(`${line.id.padEnd(9)} ${start.toFixed(2)}–${(start + dur).toFixed(2)}s (room to ${end.toFixed(2)})${warn}  ${line.ja}`);
     placed.push({ ...line, start, dur });
   }
-  fs.writeFileSync(path.join(root, "src", "vo-ja.json"), JSON.stringify({ duration: timeline.duration, lines: placed }, null, 1));
+  // Subtitles for the spoken commands too, when they are the Japanese ones
+  // (commands-ja.json, swapped in with swap-voice.sh): from the first word
+  // (0.35 s into each command) to the end of the words.
+  const ja = fs.existsSync(path.join(root, "commands-ja.json"))
+    ? JSON.parse(fs.readFileSync(path.join(root, "commands-ja.json"), "utf8")) : [];
+  const commands = timeline.commands.flatMap((c) => {
+    const l = ja.find((x) => x.n === c.n);
+    return l ? [{ id: `cmd-${c.n}`, ja: l.ja, en: l.en, start: c.at + 0.35, dur: c.quiet[0] - c.at - 0.35, command: true }] : [];
+  });
+  fs.writeFileSync(path.join(root, "src", "vo-ja.json"), JSON.stringify({ duration: timeline.duration, lines: placed, commands }, null, 1));
+} else if (what === "commands-ja") {
+  // Japanese command clips: voice/NN.wav from commands-ja.json, cleaned to the
+  // level of the recorded clips (-16 LUFS). Put them over a take with swap-voice.sh.
+  const lines = JSON.parse(fs.readFileSync(path.join(root, "commands-ja.json"), "utf8"));
+  const voice = process.env.JA_COMMAND_VOICE ?? "cgSgspJ2msm6clMCkdW9"; // Jessica, verified for Japanese
+  for (const line of lines) {
+    const out = path.join(root, "voice", `${line.n}.wav`);
+    if (!skip(out)) await speakJa(voice, line.say ?? line.ja, out, { channels: 1 });
+    level(out, -16);
+    console.log(`${line.n}  ${duration(out).toFixed(2)}s  ${line.ja}`);
+  }
 } else if (what === "sfx") {
   const dir = path.join(root, "public", "sfx");
   fs.mkdirSync(dir, { recursive: true });
@@ -159,6 +184,6 @@ if (what === "commands") {
   }
   console.log(`music.mp3  ${duration(out).toFixed(1)}s`);
 } else {
-  console.error("usage: node scripts/elevenlabs.mjs commands|narration|narration-ja|sfx|music [--force]");
+  console.error("usage: node scripts/elevenlabs.mjs commands|narration|narration-ja|commands-ja|sfx|music [--force]");
   process.exit(2);
 }

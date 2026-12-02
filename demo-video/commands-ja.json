@@ -1,0 +1,21 @@
+[
+  {"n": "01", "ja": "アクティビティモニターを開いて。", "en": "Open activity monitor"},
+  {"n": "02", "ja": "次のテーマ。", "en": "Next theme"},
+  {"n": "03", "ja": "ウィンドウを閉じて。", "en": "Close window"},
+  {"n": "04", "ja": "ターミナルを開いて。", "en": "Open terminal"},
+  {"n": "05", "ja": "ファストフェッチを実行。", "en": "Run fastfetch"},
+  {"n": "06", "ja": "ネオヴィムを開いて。", "en": "Open Neovim"},
+  {"n": "07", "ja": "ウィンドウを閉じて。", "en": "Close window"},
+  {"n": "08", "ja": "ウィンドウを閉じて。", "en": "Close window"},
+  {"n": "09", "ja": "グーグルを開いて。", "en": "Open Google"},
+  {"n": "10", "ja": "「オマーキー テーマ」と入力。", "say": "オマーキー・テーマ、と入力。", "en": "Type omarchy themes"},
+  {"n": "11", "ja": "エンター。", "en": "Press enter"},
+  {"n": "12", "ja": "下にスクロール。", "en": "Scroll down"},
+  {"n": "13", "ja": "一番下までスクロール。", "say": "いちばん下まで、スクロール。", "en": "Scroll to the bottom"},
+  {"n": "14", "ja": "一番上までスクロール。", "say": "いちばん上まで、スクロール。", "en": "Scroll to the top"},
+  {"n": "15", "ja": "グリッドを表示。", "en": "Show grid", "say": "グリッドを、表示。"},
+  {"n": "16", "ja": "五番をクリックして。", "en": "Click five"},
+  {"n": "17", "ja": "グリッドを閉じて。", "en": "Close grid"},
+  {"n": "18", "ja": "ワークスペース2。", "say": "ワークスペース、ツー。", "en": "Workspace two"},
+  {"n": "19", "ja": "ワークスペース1。", "say": "ワークスペース、ワン。", "en": "Workspace one"}
+]

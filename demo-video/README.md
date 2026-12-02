@@ -80,9 +80,21 @@ where the old one's words started:
 ./scripts/plain-cut.sh takes/20261030-202219-swapped
 ```
 
-The current video uses this: commands recorded with the VoiceOver plugin
-(`.voiceover/`, kept out of git) over the 2026-10-30 take; the clips the plugin
-heard are in `archive/voice-2026-10-30/`.
+For Japanese commands instead (a Japanese voice, ElevenLabs Jessica on
+`eleven_v3`, with English subtitles), write them in `commands-ja.json` and
+make the clips first; `narrate.sh` then subtitles the commands too:
+
+```bash
+node scripts/elevenlabs.mjs commands-ja           # -> voice/NN.wav in Japanese
+./scripts/swap-voice.sh takes/20261030-202219 && ./scripts/plain-cut.sh takes/20261030-202219-swapped
+```
+
+The current video (`final/omarchy-handsfree-demo.mp4`) is that: Japanese
+commands and narrator over the 2026-10-30 take, music
+`~/voiceover-studio-demo/public/music/deep-house-instrumental.mp3` from 0 s
+(`IN=out/narrated-wide.mp4 ./scripts/add-music.sh <song> 0`). The clips the
+plugin heard are in `archive/voice-2026-10-30/`, your VoiceOver re-recordings
+in `archive/voice-voiceover-2026-12-02/` (and `.voiceover/`, kept out of git).
 
 To open it with the intro, render the intro first: `src/Manga.tsx`, the
 winged climber walking up a snowy slope with a speech bubble holding the

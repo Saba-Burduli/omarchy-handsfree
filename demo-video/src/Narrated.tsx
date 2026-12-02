@@ -1,6 +1,7 @@
 // The plain cut (out/plain-wide.mp4, copied to public/cut/plain-wide.mp4) with
-// the Japanese narrator between your commands and English subtitles in the
-// manga style of the intro. Lines and times come from src/vo-ja.json
+// the Japanese narrator between the commands and English subtitles (for the
+// narrator and, when they are Japanese, the commands) in the manga style of
+// the intro. Lines and times come from src/vo-ja.json
 // (node scripts/elevenlabs.mjs narration-ja); the video ends on its last frame
 // held (public/cut/last.png). Built by scripts/narrate.sh.
 import { loadFont as loadDela } from "@remotion/google-fonts/DelaGothicOne";
@@ -26,8 +27,11 @@ const TAIL = 2.5; // seconds held on the last frame
 const VIDEO_FRAMES = Math.floor(vo.duration * FPS);
 export const NARRATED_FRAMES = VIDEO_FRAMES + Math.round(TAIL * FPS);
 
-type Line = { id: string; ja: string; en: string; start: number; dur: number };
+type Line = { id: string; ja: string; en: string; start: number; dur: number; command?: boolean };
 const lines: Line[] = vo.lines;
+// Spoken commands get subtitles too (the English in quotes, in paper), all in
+// one time order so a subtitle gives way to the next one.
+const subtitles: Line[] = [...lines, ...((vo as { commands?: Line[] }).commands ?? [])].sort((a, b) => a.start - b.start);
 
 const stroke = (px: number): React.CSSProperties => ({
   WebkitTextStroke: `${px}px #000`,
@@ -54,7 +58,18 @@ const Subtitle: React.FC<{ line: Line; frames: number }> = ({ line, frames }) =>
         }}
       >
         <div style={{ fontSize: 34, color: paper, letterSpacing: 3, ...stroke(7) }}>{line.ja}</div>
-        <div style={{ fontSize: 50, color: "#fff", letterSpacing: 1, wordSpacing: 10, whiteSpace: "nowrap", ...stroke(11) }}>{line.en}</div>
+        <div
+          style={{
+            fontSize: 50,
+            color: line.command ? paper : "#fff",
+            letterSpacing: 1,
+            wordSpacing: 10,
+            whiteSpace: "nowrap",
+            ...stroke(11),
+          }}
+        >
+          {line.command ? `“${line.en}”` : line.en}
+        </div>
       </div>
     </AbsoluteFill>
   );
@@ -76,19 +91,18 @@ export const Narrated: React.FC = () => {
         <Img src={staticFile("cut/last.png")} style={{ width: "100%", height: "100%" }} />
       </Sequence>
       <AbsoluteFill style={{ background: ink, opacity: fade }} />
-      {lines.map((line, i) => {
-        const from = Math.round(line.start * FPS);
-        const next = i + 1 < lines.length ? Math.round(lines[i + 1].start * FPS) - 6 : NARRATED_FRAMES;
-        const subFrom = Math.max(0, from - 4);
-        const subTo = Math.min(Math.round((line.start + line.dur + 0.7) * FPS), next);
+      {lines.map((line) => (
+        <Sequence key={line.id} from={Math.round(line.start * FPS)} durationInFrames={Math.ceil(line.dur * FPS) + 2}>
+          <Audio src={staticFile(`vo-ja/${line.id}.wav`)} />
+        </Sequence>
+      ))}
+      {subtitles.map((line, i) => {
+        const from = Math.max(0, Math.round(line.start * FPS) - 4);
+        const next = i + 1 < subtitles.length ? Math.round(subtitles[i + 1].start * FPS) - 6 : NARRATED_FRAMES;
+        const to = Math.min(Math.round((line.start + line.dur + 0.7) * FPS), next);
         return (
-          <Sequence key={line.id} from={0}>
-            <Sequence from={from} durationInFrames={Math.ceil(line.dur * FPS) + 2}>
-              <Audio src={staticFile(`vo-ja/${line.id}.wav`)} />
-            </Sequence>
-            <Sequence from={subFrom} durationInFrames={subTo - subFrom}>
-              <Subtitle line={line} frames={subTo - subFrom} />
-            </Sequence>
+          <Sequence key={line.id} from={from} durationInFrames={Math.max(1, to - from)}>
+            <Subtitle line={line} frames={Math.max(1, to - from)} />
           </Sequence>
         );
       })}

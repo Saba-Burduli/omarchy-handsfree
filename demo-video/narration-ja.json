@@ -4,7 +4,7 @@
   {"id": "terminal", "after": "05", "wait": 0.3, "ja": "ターミナルも、声で操る。", "say": "ターミナルも、こえで操る。", "en": "Even the terminal runs on your voice."},
   {"id": "web", "after": "08", "wait": 0.1, "ja": "次は、ウェブだ。", "en": "Next up: the web.", "tempo": 1.15},
   {"id": "search", "after": "11", "wait": 0.3, "ja": "検索も、スクロールも、声だけで。", "say": "検索も、スクロールも、こえだけで。", "en": "Search and scroll, by voice alone."},
-  {"id": "click", "after": "15", "wait": 0.2, "ja": "マウスがなくても、クリックできる。", "en": "No mouse, and you can still click."},
-  {"id": "spaces", "after": "18", "wait": 0.1, "ja": "ワークスペースも、自由自在。", "en": "Workspaces, wherever you want."},
+  {"id": "click", "after": "15", "wait": 0.0, "ja": "マウスがなくても、クリックできる。", "en": "No mouse, and you can still click."},
+  {"id": "spaces", "after": "17", "wait": 0.2, "ja": "ワークスペースも、自由自在。", "en": "Workspaces, wherever you want."},
   {"id": "outro", "after": "19", "wait": 0.2, "ja": "もう、手はいらない。", "en": "You don't need your hands anymore."}
 ]
