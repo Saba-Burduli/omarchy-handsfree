@@ -22,3 +22,6 @@ voice/raw
 public/intro
 final
 archive
+public/vo-ja
+public/cut
+src/vo-ja.json

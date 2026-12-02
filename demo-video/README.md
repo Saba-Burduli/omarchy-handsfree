@@ -87,9 +87,23 @@ npx remotion render Intro out/intro-wide.mp4 --muted
 ./scripts/plain-cut.sh         # intro + recording; INTRO=0 leaves it out
 ```
 
+To add the Japanese narrator with English subtitles (`src/Narrated.tsx`), write
+the lines in `narration-ja.json`: each starts `wait` seconds after the video
+starts (`"after": "start"`) or after a command's words end (`"after": "05"`),
+in the quiet before the next command, so your commands stay exactly as the
+plugin heard them. `ja` is the subtitle, `say` the spoken text when the kanji
+get misread, `en` the English subtitle, `tempo` speeds a long line up. The
+voice is ElevenLabs George on `eleven_v3` (Japanese library voices need a paid
+plan); the script warns when a line runs into the next voice.
+
+```bash
+./scripts/narrate.sh           # -> out/narrated-wide.mp4; FORCE=1 re-voices every line
+```
+
 To put a song under it (up front over the intro, then low and ducked under
-your voice), pass the file and where in the song to start:
+the voices), pass the file and where in the song to start:
 
 ```bash
 ./scripts/add-music.sh ~/Music/song.mp3 2    # -> out/plain-wide-song.mp4
+IN=out/narrated-wide.mp4 ./scripts/add-music.sh ~/Music/song.mp3   # -> out/narrated-wide-song.mp4
 ```

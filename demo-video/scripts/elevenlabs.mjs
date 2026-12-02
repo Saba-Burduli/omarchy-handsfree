@@ -3,9 +3,10 @@
 //
 //   node scripts/elevenlabs.mjs commands   voice/NN.wav from commands.txt (played into the mic)
 //   node scripts/elevenlabs.mjs narration  public/vo/<id>.mp3 from narration.json, durations in src/vo.json
+//   node scripts/elevenlabs.mjs narration-ja  public/vo-ja/<id>.wav from narration-ja.json, placed in src/vo-ja.json
 //   node scripts/elevenlabs.mjs sfx        public/sfx/<id>.mp3
 //   node scripts/elevenlabs.mjs music      music.mp3 (needs a plan with music access)
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -85,6 +86,52 @@ if (what === "commands") {
     console.log(`${id}  ${durations[id]}s  ${text}`);
   }
   fs.writeFileSync(path.join(root, "src", "vo.json"), JSON.stringify(durations, null, 1));
+} else if (what === "narration-ja") {
+  // Japanese narrator for the plain cut (`say` overrides the spoken text when
+  // the subtitle's kanji get misread, `tempo` speeds a line up to fit).
+  // Each line starts `wait` s after the
+  // video starts ("start") or after a command's words end (its number), and
+  // must finish before the next voice. Times come from out/plain-wide.json.
+  const timeline = JSON.parse(fs.readFileSync(path.join(root, "out", "plain-wide.json"), "utf8"));
+  const lines = JSON.parse(fs.readFileSync(path.join(root, "narration-ja.json"), "utf8"));
+  const dir = path.join(root, "public", "vo-ja");
+  fs.mkdirSync(dir, { recursive: true });
+  const voice = process.env.JA_VOICE ?? "JBFqnCBsd6RMkjVDRZzb"; // George, verified for Japanese (library voices need a paid plan)
+  const placed = [];
+  for (const line of lines) {
+    const out = path.join(dir, `${line.id}.wav`);
+    if (!skip(out)) {
+      const tmp = path.join(os.tmpdir(), `hf-ja-${line.id}.mp3`);
+      // v3 reads Japanese far better than multilingual_v2 with a premade voice.
+      fs.writeFileSync(tmp, await post(`/v1/text-to-speech/${voice}?output_format=mp3_44100_128`, {
+        text: line.say ?? line.ja,
+        model_id: process.env.JA_MODEL ?? "eleven_v3",
+      }));
+      // Trimmed of silence.
+      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", tmp, "-af",
+        `silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,atempo=${line.tempo ?? 1},aresample=48000`,
+        "-ac", "2", out]);
+      fs.rmSync(tmp);
+    }
+    // Same level as your commands in the cut (-14 LUFS). Measured, then one
+    // gain: single-pass loudnorm falls short on clips this short.
+    const lufs = parseFloat(spawnSync("ffmpeg", ["-nostats", "-i", out, "-af", "ebur128=framelog=quiet", "-f", "null", "-"],
+      { encoding: "utf8" }).stderr.match(/I:\s+(-?[\d.]+) LUFS/)?.[1] ?? "NaN");
+    if (Math.abs(lufs + 14) > 0.5) {
+      const tmp = path.join(os.tmpdir(), `hf-ja-${line.id}.wav`);
+      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", out, "-af", `volume=${(-14 - lufs).toFixed(2)}dB,alimiter=limit=0.89:level=false`, tmp]);
+      fs.renameSync(tmp, out);
+    }
+    const cmd = timeline.commands.find((c) => c.n === line.after);
+    if (line.after !== "start" && !cmd) throw new Error(`${line.id}: no command ${line.after} in the cut`);
+    const start = (cmd ? cmd.quiet[0] : 0) + line.wait;
+    const end = cmd ? cmd.quiet[1] : timeline.commands[0].at + 0.35; // first words
+    const dur = Math.round(duration(out) * 1000) / 1000;
+    const warn = start + dur > end + 0.05 ? `  !! runs ${(start + dur - end).toFixed(2)}s into the next voice` : "";
+    console.log(`${line.id.padEnd(9)} ${start.toFixed(2)}–${(start + dur).toFixed(2)}s (room to ${end.toFixed(2)})${warn}  ${line.ja}`);
+    placed.push({ ...line, start, dur });
+  }
+  fs.writeFileSync(path.join(root, "src", "vo-ja.json"), JSON.stringify({ duration: timeline.duration, lines: placed }, null, 1));
 } else if (what === "sfx") {
   const dir = path.join(root, "public", "sfx");
   fs.mkdirSync(dir, { recursive: true });
@@ -112,6 +159,6 @@ if (what === "commands") {
   }
   console.log(`music.mp3  ${duration(out).toFixed(1)}s`);
 } else {
-  console.error("usage: node scripts/elevenlabs.mjs commands|narration|sfx|music [--force]");
+  console.error("usage: node scripts/elevenlabs.mjs commands|narration|narration-ja|sfx|music [--force]");
   process.exit(2);
 }

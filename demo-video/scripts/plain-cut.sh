@@ -21,17 +21,18 @@ mkdir -p out
 
 # Seconds of the recording each clip's speech starts (clips.jsonl) and its
 # result settles (log.jsonl, one line per command, in order).
-segments=$(jq -rn --slurpfile clips "$take/clips.jsonl" --slurpfile log "$take/log.jsonl" \
+cuts=$(jq -cn --slurpfile clips "$take/clips.jsonl" --slurpfile log "$take/log.jsonl" \
   --arg skip " $SKIP " --argjson hold "$HOLD" --argjson lead "$LEAD" '
   [range(0; $clips | length) as $i | $clips[$i] + {done: $log[$i].t_done}]
   | map(select(.n as $n | $skip | contains(" " + $n + " ") | not)) as $kept
-  | range(0; $kept | length) as $i
+  | [range(0; $kept | length) as $i
   | $kept[$i] as $c
   # A theme switch or terminal output needs longer to look at.
   | ({"02": 1.0, "05": 1.2, "09": 0.5, "15": 0.5}[$c.n] // 0) as $extra
   | ($c.start - $lead) as $from
   | ([$c.done + $hold + $extra] + (if $i + 1 < ($kept | length) then [$kept[$i + 1].start - $lead] else [] end) | min) as $to
-  | "\($from) \($to)"')
+  | {n: $c.n, words: $c.words, from: $from, to: $to, speech: ($c.end - $c.start)}]')
+segments=$(jq -r '.[] | "\(.from) \(.to)"' <<< "$cuts")
 
 filter="" ; inputs=""
 i=0
@@ -41,7 +42,7 @@ while read -r from to; do
   i=$((i + 1))
 done <<< "$segments"
 filter+="${inputs}concat=n=$i:v=1:a=1[v][a];[v]scale=1920:1080:flags=lanczos,format=yuv420p,fps=60[vb];[a]loudnorm=I=-14:TP=-1.5:LRA=11,aformat=sample_rates=48000:channel_layouts=stereo[ab];"
-intro=()
+intro=() ; d=0
 if [ "$INTRO" = 1 ] && [ -f out/intro-wide.mp4 ]; then
   intro=(-i out/intro-wide.mp4 -f lavfi -i anullsrc=r=48000:cl=stereo)
   d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/intro-wide.mp4)
@@ -52,4 +53,11 @@ fi
 
 ffmpeg -loglevel error -y -i "$take/screen-0.mp4" "${intro[@]}" -filter_complex "$filter" -map "[vo]" -map "[ao]" \
   -c:v libx264 -preset slow -crf 18 -r 60 -c:a aac -b:a 192k -ar 48000 -movflags +faststart out/plain-wide.mp4
+# Where each command lands in the video, and the quiet after its words
+# (used by scripts/narrate.sh to place the narrator): out/plain-wide.json
+jq --argjson intro "${d:-0}" --argjson lead "$LEAD" '
+  reduce .[] as $c ({t: $intro, cmds: []};
+    .cmds += [{n: $c.n, words: $c.words, at: .t, quiet: [.t + $lead + $c.speech, .t + $c.to - $c.from]}]
+    | .t += $c.to - $c.from)
+  | {intro: $intro, duration: .t, commands: .cmds}' <<< "$cuts" > out/plain-wide.json
 echo "out/plain-wide.mp4: $i commands, $(ffprobe -v error -show_entries format=duration -of csv=p=0 out/plain-wide.mp4)s"

@@ -1,0 +1,11 @@
+[
+  {"id": "intro", "after": "start", "wait": 0.9, "ja": "声ひとつで、すべてを動かせ。", "say": "こえひとつで、すべてを、うごかせ！", "en": "Move everything with just your voice."},
+  {"id": "name", "after": "start", "wait": 5.3, "ja": "オマーキー・ハンズフリー。手は使わない。オフラインで動く。", "say": "Omarchy Hands-Free。手は使わない。オフラインで動く。", "en": "Omarchy Hands-Free. No hands. Fully offline."},
+  {"id": "apps", "after": "02", "wait": 0.6, "ja": "アプリもテーマも、言うだけで切り替わる。", "en": "Apps and themes switch the moment you say so."},
+  {"id": "terminal", "after": "05", "wait": 0.3, "ja": "ターミナルも、声で操る。", "say": "ターミナルも、こえで操る。", "en": "Even the terminal runs on your voice."},
+  {"id": "web", "after": "08", "wait": 0.1, "ja": "次は、ウェブだ。", "en": "Next up: the web.", "tempo": 1.15},
+  {"id": "search", "after": "11", "wait": 0.3, "ja": "検索も、スクロールも、声だけで。", "say": "検索も、スクロールも、こえだけで。", "en": "Search and scroll, by voice alone."},
+  {"id": "click", "after": "15", "wait": 0.2, "ja": "マウスがなくても、クリックできる。", "en": "No mouse, and you can still click."},
+  {"id": "spaces", "after": "18", "wait": 0.1, "ja": "ワークスペースも、自由自在。", "en": "Workspaces, wherever you want."},
+  {"id": "outro", "after": "19", "wait": 0.2, "ja": "もう、手はいらない。", "en": "You don't need your hands anymore."}
+]
