@@ -8,8 +8,9 @@ import Quickshell.Io
 // is not installed). Left click: listen. Right click: eyes.
 //
 // Installed from this repo's root as plugin handsfree.status, it gets the
-// host's PluginBarApi as `bar` (foreground, urgent, fontFamily, barSize, run,
-// showTooltip, hideTooltip). It uses no qs.* imports, so Qt 6.12's own
+// host's PluginBarApi as `bar` (foreground, barForeground, urgent, fontFamily,
+// barSize, vertical, run, showTooltip, hideTooltip) and works on horizontal,
+// vertical and transparent bars. It uses no qs.* imports, so Qt 6.12's own
 // `Color` type cannot shadow anything here.
 Item {
   id: root
@@ -34,7 +35,17 @@ Item {
     if (dictation) parts.push(String.fromCodePoint(0xF03EB))
     if (gaze) parts.push(String.fromCodePoint(0xF0208))
     if (grid) parts.push(String.fromCodePoint(0xF0570))
-    return parts.join(" ")
+    // A vertical bar stacks the glyphs instead of lining them up.
+    return parts.join(vertical ? "\n" : " ")
+  }
+
+  readonly property bool vertical: bar ? bar.vertical === true : false
+  // Omarchy 4.6 bars are transparent by default: barForeground is the color
+  // meant for text drawn straight over the wallpaper. Older shells lack it.
+  readonly property color textColor: {
+    if (!bar) return "white"
+    if (listening) return bar.urgent
+    return bar.barForeground && bar.barForeground.a > 0 ? bar.barForeground : bar.foreground
   }
 
   readonly property string tooltip: {
@@ -46,8 +57,9 @@ Item {
   }
 
   visible: label !== ""
-  implicitWidth: visible ? glyphs.implicitWidth + 12 : 0
-  implicitHeight: bar ? bar.barSize : 26
+  readonly property int barSize: bar && bar.barSize > 0 ? bar.barSize : 26
+  implicitWidth: !visible ? 0 : (vertical ? barSize : glyphs.implicitWidth + 12)
+  implicitHeight: !visible ? 0 : (vertical ? glyphs.implicitHeight + 12 : barSize)
 
   function quote(value) {
     return "'" + String(value).replace(/'/g, "'\\''") + "'"
@@ -86,7 +98,9 @@ Item {
     anchors.centerIn: parent
     textFormat: Text.PlainText
     text: root.label
-    color: root.bar ? (root.listening ? root.bar.urgent : root.bar.foreground) : "white"
+    horizontalAlignment: Text.AlignHCenter
+    lineHeight: 1.2
+    color: root.textColor
     font.family: root.bar ? root.bar.fontFamily : "monospace"
     font.pixelSize: 13
   }

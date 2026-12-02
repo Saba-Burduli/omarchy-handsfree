@@ -4,6 +4,7 @@
   "name": "Hands-free",
   "version": "0.2.0",
   "author": "Saba Burduli",
+  "license": "MIT",
   "description": "Shows when hands-free voice or eye control is using the microphone or camera",
   "kinds": [
     "bar-widget"

@@ -37,7 +37,18 @@ The installer is safe to re-run. It:
 
 Add `--with-wake` to also install a wake word ("hey jarvis") for continuous listening.
 
-The bar indicator alone is an Omarchy shell plugin (`handsfree.status`, Omarchy 4.5+): this repo's root holds its `manifest.json` and `BarWidget.qml`, so the Plugin Marketplace or `omarchy plugin add https://github.com/Saba-Burduli/omarchy-handsfree` installs it. It shows nothing until the daemon above is installed.
+### Bar indicator plugin (Omarchy 4.5 / 4.6+)
+
+The bar indicator is also an Omarchy shell plugin, `handsfree.status`. This repo's root holds its `manifest.json` and `BarWidget.qml`, so you can add it from the Plugin Marketplace or the CLI:
+
+```bash
+omarchy plugin add https://github.com/Saba-Burduli/omarchy-handsfree
+omarchy plugin enable handsfree.status
+```
+
+- **Usage:** it shows a microphone glyph while hands-free is listening (red while it hears a command), plus glyphs for dictation, eye tracking (camera open) and the mouse grid. An empty slot means the microphone and camera are both closed. Left click listens for one command, right click toggles eye tracking, hover shows a tooltip. It works on horizontal, vertical and transparent bars.
+- **Dependencies:** the hands-free daemon from `./install.sh` above (`install.sh` also adds and enables this plugin). Without it the indicator stays empty and clicks do nothing.
+- **Removal:** `omarchy plugin remove handsfree.status`, or `./uninstall.sh` to remove everything.
 
 ## Hotkeys
 
