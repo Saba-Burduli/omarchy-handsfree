@@ -1,4 +1,4 @@
-// Opening shot for the plain cut: the Omarchy desktop (the take's first frame,
+// Opening of the plain cut: first the manga shot (Manga.tsx), then the Omarchy desktop (the take's first frame,
 // Osaka Jade wallpaper) floats tilted in 3D in the snow, a terminal window
 // types the title in front of it, then the desktop swings flat and fills the
 // frame. The last frame is exactly public/intro/desktop.png, the first frame
@@ -10,11 +10,13 @@ import {
   Img,
   interpolate,
   random,
+  Series,
   spring,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { Manga, MANGA_FRAMES } from "./Manga";
 
 const mono = loadMono("normal", { weights: ["400", "700", "800"], subsets: ["latin"] }).fontFamily;
 
@@ -24,7 +26,8 @@ const paper = "#d4c5b0";
 const mist = "#bab7a6";
 const desktop = staticFile("intro/desktop.png");
 
-export const INTRO_FRAMES = 300; // 5 s at 60 fps
+const DESKTOP_FRAMES = 300; // 5 s at 60 fps
+export const INTRO_FRAMES = MANGA_FRAMES + DESKTOP_FRAMES;
 const LAND_FROM = 170;
 const LAND_TO = 280;
 
@@ -124,7 +127,7 @@ const Terminal: React.FC = () => {
   );
 };
 
-export const Intro: React.FC = () => {
+const DesktopIntro: React.FC = () => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   // 0 = floating tilted in the snow, 1 = flat and full frame.
@@ -181,3 +184,14 @@ export const Intro: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+export const Intro: React.FC = () => (
+  <Series>
+    <Series.Sequence durationInFrames={MANGA_FRAMES}>
+      <Manga />
+    </Series.Sequence>
+    <Series.Sequence durationInFrames={DESKTOP_FRAMES}>
+      <DesktopIntro />
+    </Series.Sequence>
+  </Series>
+);
