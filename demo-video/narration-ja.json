@@ -1,6 +1,5 @@
 [
   {"id": "intro", "after": "start", "wait": 0.9, "ja": "声ひとつで、すべてを動かせ。", "say": "こえひとつで、すべてを、うごかせ！", "en": "Move everything with just your voice."},
-  {"id": "name", "after": "start", "wait": 5.3, "ja": "オマーキー・ハンズフリー。手は使わない。オフラインで動く。", "say": "Omarchy Hands-Free。手は使わない。オフラインで動く。", "en": "Omarchy Hands-Free. No hands. Fully offline."},
   {"id": "apps", "after": "02", "wait": 0.6, "ja": "アプリもテーマも、言うだけで切り替わる。", "en": "Apps and themes switch the moment you say so."},
   {"id": "terminal", "after": "05", "wait": 0.3, "ja": "ターミナルも、声で操る。", "say": "ターミナルも、こえで操る。", "en": "Even the terminal runs on your voice."},
   {"id": "web", "after": "08", "wait": 0.1, "ja": "次は、ウェブだ。", "en": "Next up: the web.", "tempo": 1.15},

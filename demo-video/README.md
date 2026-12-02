@@ -70,14 +70,13 @@ zooms, captions, narrator or music), skip Remotion:
 ./scripts/plain-cut.sh         # newest take -> out/plain-wide.mp4
 ```
 
-To open it with the intro, render the intro first. It has two shots:
-`src/Manga.tsx`, the winged climber walking up a snowy slope with a speech
-bubble holding the plugin name and manga sound effects around it, then
-`src/Intro.tsx`, the desktop floating tilted in 3D in the snow while a
-terminal types the title, swinging flat into the recording. The manga shot
-needs `public/intro/climb-plate.png` (the scene with the climber painted out),
-`climb-char.png` (the climber on alpha) and `bubble.png`; they are made from
-artwork that is not in the repo. The desktop shot is built from the cut's first frame, so make the cut once,
+To open it with the intro, render the intro first: `src/Manga.tsx`, the
+winged climber walking up a snowy slope with a speech bubble holding the
+plugin name and manga sound effects around it, fading to black and then up
+into the recording's first frame (`src/Intro.tsx`). It needs
+`public/intro/climb-plate.png` (the scene with the climber painted out),
+`climb-char.png` (the climber on alpha) and `bubble.png`, made from artwork
+that is not in the repo, plus the cut's first frame, so make the cut once,
 then again:
 
 ```bash
