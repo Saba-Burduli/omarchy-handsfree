@@ -70,6 +70,20 @@ zooms, captions, narrator or music), skip Remotion:
 ./scripts/plain-cut.sh         # newest take -> out/plain-wide.mp4
 ```
 
+To put newer recordings of your voice over a take without recording it again
+(the plugin then did not hear these clips; it reacted to the ones recorded with
+the take), clean them into `voice/NN.wav` and swap them in. Each clip starts
+where the old one's words started:
+
+```bash
+./scripts/swap-voice.sh takes/20261030-202219     # -> takes/20261030-202219-swapped
+./scripts/plain-cut.sh takes/20261030-202219-swapped
+```
+
+The current video uses this: commands recorded with the VoiceOver plugin
+(`.voiceover/`, kept out of git) over the 2026-10-30 take; the clips the plugin
+heard are in `archive/voice-2026-10-30/`.
+
 To open it with the intro, render the intro first: `src/Manga.tsx`, the
 winged climber walking up a snowy slope with a speech bubble holding the
 plugin name and manga sound effects around it, fading to black and then up
