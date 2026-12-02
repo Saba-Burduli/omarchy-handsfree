@@ -60,6 +60,11 @@ standard or recommended option, with the reason.
 - **Waybar is gone**; the bar is the Quickshell-based Omarchy shell with
   manifest plugins in `~/.config/omarchy/plugins/<id>/`. A `handsfree.status`
   bar-widget plugin is installed and enabled with `omarchy plugin enable`.
+  Its `manifest.json` and `BarWidget.qml` sit at the repo root because
+  `omarchy plugin add` (and the marketplace) clone the repo and validate its
+  root; the widget calls `~/.local/bin/handsfree-ctl` directly, no
+  install-time templating. Qt 6.12 (Omarchy 4.5+) adds its own `Color` type,
+  so a plugin must use `Commons.Color` if it ever imports `qs.Commons`.
   It uses only the documented widget contract (`bar`, `bar.run`, tooltips,
   `Text.PlainText`) plus Quickshell's `FileView`, and polls the state file
   because atomic replaces can drop file watches. The Waybar module and

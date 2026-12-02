@@ -165,11 +165,12 @@ step "Status indicator"
 if command -v omarchy-shell >/dev/null; then
   plugin="$CONFIG/omarchy/plugins/handsfree.status"
   mkdir -p "$plugin"
-  cp "$REPO/omarchy/bar-plugin/manifest.json" "$plugin/manifest.json"
-  fill "$REPO/omarchy/bar-plugin/BarWidget.qml" >"$plugin/BarWidget.qml"
+  # The repo root is the plugin (what `omarchy plugin add <repo>` installs);
+  # only its manifest and widget are needed here.
+  cp "$REPO/manifest.json" "$REPO/BarWidget.qml" "$plugin/"
   omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
   if confirm "Show the hands-free microphone/camera indicator on the Omarchy bar?"; then
-    omarchy plugin enable handsfree.status --section centerEnd || note "Enable it later with: omarchy plugin enable handsfree.status --section centerEnd"
+    omarchy plugin enable handsfree.status || note "Enable it later with: omarchy plugin enable handsfree.status"
   fi
 else
   note "For Waybar, add this module (and the CSS in omarchy/waybar.css):"

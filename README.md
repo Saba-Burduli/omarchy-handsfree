@@ -37,6 +37,8 @@ The installer is safe to re-run. It:
 
 Add `--with-wake` to also install a wake word ("hey jarvis") for continuous listening.
 
+The bar indicator alone is an Omarchy shell plugin (`handsfree.status`, Omarchy 4.5+): this repo's root holds its `manifest.json` and `BarWidget.qml`, so the Plugin Marketplace or `omarchy plugin add https://github.com/Saba-Burduli/omarchy-handsfree` installs it. It shows nothing until the daemon above is installed.
+
 ## Hotkeys
 
 | Keys | Action |
