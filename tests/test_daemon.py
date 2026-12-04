@@ -41,6 +41,15 @@ class DaemonTest(unittest.TestCase):
         self.daemon.handle_request({"cmd": "say", "arg": "hello"})
         self.assertEqual(self.daemon.state["last"], "hello")
 
+    def test_dictation_stays_out_of_logs_and_state(self):
+        self.say("start dictation")
+        self.daemon._set(last="")
+        with self.assertNoLogs("handsfree.daemon", level="DEBUG"):
+            self.say("my secret note")
+        self.assertEqual(self.daemon.state["last"], "")
+        self.assertNotIn("my secret note", Path(os.environ["XDG_RUNTIME_DIR"], "handsfree", "state.json").read_text())
+        self.assertIn(("type_text", ("my secret note ",)), self.actions())
+
     def say(self, text):
         return self.daemon.handle_request({"cmd": "say", "arg": text})
 

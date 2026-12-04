@@ -105,7 +105,8 @@ class Daemon:
             try:
                 self.handle_text(text, quiet=quiet)
             except Exception:
-                log.exception("handling %r failed", text)
+                # No text here: it may have been dictation.
+                log.exception("handling speech failed")
 
     def _shutdown(self) -> None:
         self._heard.put((None, None))
@@ -228,15 +229,16 @@ class Daemon:
         text = text.strip()
         if not text:
             return "nothing heard"
-        log.info("heard: %s", text)
-        fixed = correct(text, self.corrections)
-        if fixed != text:
-            log.info("corrected: %s", fixed)
-            text = fixed
-        self._set(last=text)
+        heard = text
+        text = correct(text, self.corrections)
         intent = self.parser.parse(text)
         if self.state["dictation"] and not (intent and intent.exact and intent.command.get("dictation")):
+            # Dictated text is private: it is typed, never logged or published.
             return self._dictate(text)
+        log.info("heard: %s", heard)
+        if text != heard:
+            log.info("corrected: %s", text)
+        self._set(last=text)
         demo = self.demo_log
         before, started = (demo.snapshot(), time.time()) if demo else (None, 0.0)
         if intent is None:
