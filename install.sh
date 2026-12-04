@@ -44,6 +44,16 @@ confirm() {
 fill() { sed "s|@BIN@|$BIN|g" "$1"; }
 # sudo can ask for a password only with a terminal; over a plain pipe it must already be cached.
 can_sudo() { [[ -t 0 ]] || sudo -n true 2>/dev/null; }
+# The udev rule is installed as root from this user-writable checkout, so it
+# must match this pinned hash first. Update it only with a reviewed rule change.
+RULE_SHA256=4e282b044df850dae0e05b6e485c00c7bc7d3824f2ecbbe9cadaed0ab39b9aaf
+# Prints the rule only if its bytes match RULE_SHA256.
+verified_rule() {
+  local text
+  text="$(cat "$REPO/omarchy/60-handsfree-uinput.rules")" || return 1
+  [[ $(printf '%s\n' "$text" | sha256sum | cut -d' ' -f1) == "$RULE_SHA256" ]] || return 1
+  printf '%s\n' "$text"
+}
 
 if ! command -v pacman >/dev/null; then
   echo "This installer is for Arch-based Omarchy (pacman not found)." >&2
@@ -117,10 +127,16 @@ rule=/etc/udev/rules.d/60-handsfree-uinput.rules
 if [[ -f $rule ]] && cmp -s "$REPO/omarchy/60-handsfree-uinput.rules" "$rule"; then
   note "udev rule already installed."
 elif ! can_sudo; then
-  note "Skipped (needs sudo). For clicks and key presses, run in a terminal:"
-  note "  sudo install -Dm644 $REPO/omarchy/60-handsfree-uinput.rules $rule && sudo udevadm control --reload && sudo udevadm trigger /dev/uinput"
-elif confirm "Install a udev rule so voice and gaze can click and press keys (needs sudo)?"; then
-  sudo install -Dm644 "$REPO/omarchy/60-handsfree-uinput.rules" "$rule"
+  note "Skipped (needs sudo). For clicks and key presses, re-run ./install.sh in a terminal."
+elif ! rule_text="$(verified_rule)"; then
+  note "Skipped: omarchy/60-handsfree-uinput.rules does not match the rule this installer ships"
+  note "(SHA-256 $RULE_SHA256). Restore it with git before installing it as root."
+elif note "Rule to install as $rule:" && printf '%s\n' "$rule_text" | sed 's/^/      /' \
+  && confirm "Install this udev rule so voice and gaze can click and press keys (needs sudo)?"; then
+  # Write the exact bytes that were checked, not the file again: the checkout
+  # is user-writable, and the rule crosses into /etc as root.
+  printf '%s\n' "$rule_text" | sudo tee "$rule" >/dev/null
+  sudo chmod 644 "$rule"
   echo uinput | sudo tee /etc/modules-load.d/handsfree-uinput.conf >/dev/null
   sudo modprobe uinput
   sudo udevadm control --reload
