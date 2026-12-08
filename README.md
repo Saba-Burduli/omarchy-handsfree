@@ -16,13 +16,17 @@ Tested on Omarchy 4 (Hyprland 0.56 with its Lua config, the Quickshell bar) in [
 
 ## Install
 
-On Omarchy, run:
+The installer uses `sudo`, so install the reviewed release `v0.2.0`, pinned to its full commit, not whatever is newest on `main`. On Omarchy, run:
 
 ```bash
-git clone <this repo> ~/omarchy-handsfree
+git clone https://github.com/Saba-Burduli/omarchy-handsfree ~/omarchy-handsfree
 cd ~/omarchy-handsfree
+git checkout --detach 4eb999dc37f0f39d3a27cd7772f52835ed976734  # v0.2.0
+git rev-parse HEAD  # must print 4eb999dc37f0f39d3a27cd7772f52835ed976734
 ./install.sh
 ```
+
+Check that `git rev-parse HEAD` prints exactly that commit before you run `./install.sh`; if it doesn't, stop. Each new release updates the commit here. Run `./uninstall.sh` and any re-run of `./install.sh` from this same checkout.
 
 The installer is safe to re-run. It:
 
@@ -47,8 +51,8 @@ omarchy plugin enable handsfree.status
 ```
 
 - **Usage:** it shows a microphone glyph while hands-free is listening (red while it hears a command), plus glyphs for dictation, eye tracking (camera open) and the mouse grid. An empty slot means the microphone and camera are both closed. Left click listens for one command, right click toggles eye tracking, hover shows a tooltip. It works on horizontal, vertical and transparent bars.
-- **Dependencies:** the hands-free daemon from `./install.sh` above (`install.sh` also adds and enables this plugin). Without it the indicator stays empty and clicks do nothing.
-- **Removal:** `omarchy plugin remove handsfree.status`, or `./uninstall.sh` to remove everything.
+- **Dependencies:** the hands-free daemon, installed from the pinned `v0.2.0` commit with `./install.sh` as shown in [Install](#install) (`install.sh` also adds and enables this plugin). Without it the indicator stays empty and clicks do nothing.
+- **Removal:** `omarchy plugin remove handsfree.status`, or `./uninstall.sh` from the pinned checkout to remove everything.
 
 ## Hotkeys
 
