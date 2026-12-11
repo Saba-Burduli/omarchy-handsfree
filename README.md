@@ -19,14 +19,14 @@ Tested on Omarchy 4 (Hyprland 0.56 with its Lua config, the Quickshell bar) in [
 The installer uses `sudo`, so install the reviewed release `v0.2.0`, pinned to its full commit, not whatever is newest on `main`. On Omarchy, run:
 
 ```bash
-git clone https://github.com/Saba-Burduli/omarchy-handsfree ~/omarchy-handsfree
-cd ~/omarchy-handsfree
-git checkout --detach 4eb999dc37f0f39d3a27cd7772f52835ed976734  # v0.2.0
-git rev-parse HEAD  # must print 4eb999dc37f0f39d3a27cd7772f52835ed976734
-./install.sh
+git clone https://github.com/Saba-Burduli/omarchy-handsfree ~/omarchy-handsfree &&
+  cd ~/omarchy-handsfree &&
+  git checkout --detach 4eb999dc37f0f39d3a27cd7772f52835ed976734 &&
+  test "$(git rev-parse HEAD)" = 4eb999dc37f0f39d3a27cd7772f52835ed976734 &&
+  ./install.sh
 ```
 
-Check that `git rev-parse HEAD` prints exactly that commit before you run `./install.sh`; if it doesn't, stop. Each new release updates the commit here. Run `./uninstall.sh` and any re-run of `./install.sh` from this same checkout.
+The commands are one `&&` chain, so `./install.sh` and its `sudo` steps run only if the clone, the detached checkout of `4eb999dc37f0f39d3a27cd7772f52835ed976734` (`v0.2.0`) and the commit check all succeed. If any of them fails, nothing is installed. Each new release updates the commit here. Run `./uninstall.sh` and any re-run of `./install.sh` from this same checkout, after checking that `git rev-parse HEAD` still prints that commit.
 
 The installer is safe to re-run. It:
 
